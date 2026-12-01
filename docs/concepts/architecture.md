@@ -16,6 +16,12 @@ The bundled `topic_boundaries/schema.yml` defines an HNSW vector index with a `c
 
 Custom schemas must use `FLOAT32` for the `embedding` field, matching the stored vectors and query format. Other vector datatypes are rejected before Redis is contacted.
 
+With `overwrite_index=False`, a matching existing index can receive more
+records. Its vector dimensions, datatype, distance metric, key prefix, and
+storage type must match the requested schema. A mismatch raises `ValueError`
+before any records are written. A missing index is created. Records with IDs
+already present in a compatible index can still replace those documents.
+
 The distance metric affects the meaning of a score. For example, `max_distance_rankings` reads the configured metric: bounded cosine queries can search from the negated centroid, while Euclidean queries rank all matching cluster vectors and return Euclidean distances.
 Cross-boundary search also converts Redis's squared L2 score to Euclidean
 distance; its cosine scores are cosine distances. `nearest_to_centroid` returns
