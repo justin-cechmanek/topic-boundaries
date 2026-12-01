@@ -14,7 +14,23 @@
 
 The bundled `topic_boundaries/schema.yml` defines an HNSW vector index with a `cluster_id` tag and cosine distance. Indexing adjusts the vector field's dimensions to match the vectors. Pass `schema_path` to `index_clustered_datapoints` to load a different schema, including one with Euclidean distance.
 
-Custom schemas must use `FLOAT32` for the `embedding` field, matching the stored vectors and query format. Other vector datatypes are rejected before Redis is contacted.
+The `embedding` field's `datatype` controls both stored vector bytes and query
+encoding. Custom schemas can use `FLOAT16`, `BFLOAT16`, `FLOAT32`, `FLOAT64`,
+`INT8`, or `UINT8`. The bundled schema still defaults to `FLOAT32`. RedisVL
+converts supplied vectors and centroids to the configured datatype, including
+BFLOAT16 encoding. Integer conversion does not calibrate or rescale embeddings.
+Prepare integer embeddings and query centroids using the same quantization.
+Stored vectors must fit the target datatype. Out-of-range integer values and
+floating-point conversions that produce infinity are rejected before replacing
+an index.
+To retain FLOAT64 precision, pass FLOAT64 arrays directly to indexing and the
+query methods. The embedding and clustering pipeline still uses FLOAT32 arrays.
+
+The Redis server and index algorithm must support the selected datatype.
+FLOAT16 and BFLOAT16 require Redis Query Engine 2.10 or later. INT8 and UINT8
+require Redis 8 or later. The local Compose service and CI use Redis 8. See
+[Redis's vector field documentation](https://redis.io/docs/latest/develop/ai/search-and-query/vectors/)
+for datatype and algorithm compatibility.
 
 With `overwrite_index=False`, a matching existing index can receive more
 records. Its vector dimensions, datatype, distance metric, key prefix, and
@@ -22,7 +38,7 @@ storage type must match the requested schema. A mismatch raises `ValueError`
 before any records are written. A missing index is created. Records with IDs
 already present in a compatible index can still replace those documents.
 
-The distance metric affects the meaning of a score. For example, `max_distance_rankings` reads the configured metric: bounded cosine queries can search from the negated centroid, while Euclidean queries rank all matching cluster vectors and return Euclidean distances.
+The distance metric affects the meaning of a score. For example, `max_distance_rankings` reads the configured metric: bounded floating-point cosine queries can search from the negated centroid, while integer datatypes and Euclidean queries rank all matching cluster vectors. Euclidean results are returned as distances.
 Cross-boundary search also converts Redis's squared L2 score to Euclidean
 distance; its cosine scores are cosine distances. `nearest_to_centroid` returns
 raw Redis query rows and scores.

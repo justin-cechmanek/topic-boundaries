@@ -40,18 +40,22 @@ def furthest_from_centroid(
 ) -> list[BoundaryHit]:
     """Rank within-cluster points by the index's distance metric.
 
-    Bounded cosine queries use nearest neighbors of the negated centroid;
-    other metrics and full rankings use an exhaustive filtered scan.
+    Bounded floating-point cosine queries use nearest neighbors of the negated
+    centroid; integer datatypes, other metrics, and full rankings use a scan.
     Redis's squared L2 score is converted to Euclidean distance.
     """
-    centroid_arr = np.asarray(centroid, dtype=np.float32)
-    metric = index.schema.fields["embedding"].attrs.distance_metric.value
-    cosine_top_n = top_n is not None and metric == "COSINE"
+    centroid_arr = np.asarray(centroid, dtype=np.float64)
+    attrs = index.schema.fields["embedding"].attrs
+    metric = attrs.distance_metric.value
+    dtype = attrs.datatype.value
+    # Integer centroids cannot always be negated in their storage datatype.
+    cosine_top_n = top_n is not None and metric == "COSINE" and dtype not in ("INT8", "UINT8")
 
     if cosine_top_n:
         q = VectorQuery(
             vector=(-centroid_arr).tolist(),
             vector_field_name="embedding",
+            dtype=dtype,
             num_results=top_n,
             return_fields=["doc_id", "body"],
             filter_expression=Tag("cluster_id") == str(cluster_id),
@@ -64,6 +68,7 @@ def furthest_from_centroid(
         q = VectorQuery(
             vector=centroid_arr.tolist(),
             vector_field_name="embedding",
+            dtype=dtype,
             num_results=n_docs,
             return_fields=["doc_id", "body"],
             filter_expression=Tag("cluster_id") == str(cluster_id),

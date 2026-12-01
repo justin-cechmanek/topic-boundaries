@@ -1,10 +1,10 @@
-# Redis Stack (RediSearch + vector indexing) for local runs.
+# Redis 8 (Search + all six vector datatypes) for local runs.
 # Usage: docker compose up -d
 # The library reads redis_url from config.yml; override with the REDIS_URL env var.
 
 services:
   redis:
-    image: redis/redis-stack-server:7.4.0-v6
+    image: redis:8.2.1
     ports:
       - "6379:6379"
     volumes:

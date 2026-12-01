@@ -75,10 +75,11 @@ def make_index(redis_url, doc_ids, bodies, vectors, cluster_labels, dim: int = D
     except Exception:
         pytest.skip("Redis Stack not reachable")
 
-    vectors = np.asarray(vectors, dtype=np.float32)
+    vectors = np.asarray(vectors)
     index = open_index(schema_path, redis_url, dim)
     records = records_for_redis(
-        list(doc_ids), list(bodies), vectors, np.asarray(cluster_labels)
+        list(doc_ids), list(bodies), vectors, np.asarray(cluster_labels),
+        dtype=index.schema.fields["embedding"].attrs.datatype.value,
     )
     create_and_load(index, records, overwrite=True, drop_keys=True)
     return index
