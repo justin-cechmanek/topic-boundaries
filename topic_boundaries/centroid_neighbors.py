@@ -21,6 +21,7 @@ def nearest_to_centroid(
     q = VectorQuery(
         vector=list(centroid),
         vector_field_name=vector_field,
+        dtype=index.schema.fields[vector_field].attrs.datatype.value,
         num_results=k,
         return_fields=["doc_id", "body", "cluster_id"],
         filter_expression=flt,

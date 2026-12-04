@@ -10,7 +10,7 @@ Ranks each cluster's documents from farthest to nearest relative to that cluster
 
 ![Two colored clusters with a red line from the first centroid to its farthest member.](../_static/figures/farthest.png)
 
-With a bounded `top_n_per_cluster` and a cosine index, the method queries nearest neighbors of the negated centroid. Cosine distance obeys `d(c, x) = 2 - d(-c, x)` for nonzero vectors. HNSW retrieval can be approximate. With Euclidean or another metric, or when no limit is set, the method scans all matching cluster vectors. Euclidean results are returned as distances.
+With a bounded `top_n_per_cluster` and a floating-point cosine index, the method queries nearest neighbors of the negated centroid. Cosine distance obeys `d(c, x) = 2 - d(-c, x)` for nonzero vectors. HNSW retrieval can be approximate. With integer datatypes, Euclidean or another metric, or when no limit is set, the method scans all matching cluster vectors. Integer datatypes use this path because negating a centroid can exceed their representable range. Euclidean results are returned as distances.
 
 ## Cross Boundary
 

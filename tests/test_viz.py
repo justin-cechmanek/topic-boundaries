@@ -339,7 +339,8 @@ def test_export_png_3d(tmp_path):
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-def test_write_boundary_results_round_trips_by_doc_id(tmp_path):
+@pytest.mark.parametrize("method", ["cross_boundary", "centroid_neighbors"])
+def test_write_boundary_results_round_trips_by_doc_id(tmp_path, method):
     # results/ is gitignored (generated artifacts). Round-trip the real writer
     # over the committed dataset's records and confirm the viz helper matches
     # them back by doc_id.
@@ -355,7 +356,7 @@ def test_write_boundary_results_round_trips_by_doc_id(tmp_path):
     out = tmp_path / "boundary.json"
     write_boundary_results(
         out,
-        method="cross_boundary",
+        method=method,
         n_clusters=1,
         doc_ids_by_cluster=[[dp.doc_id for dp in picked]],
         datapoints=dps,

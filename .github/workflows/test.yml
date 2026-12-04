@@ -31,10 +31,10 @@ jobs:
       NUMBA_CACHE_DIR: ${{ github.workspace }}/numba_cache
       REDIS_URL: redis://localhost:6379/0
 
-    # Redis Stack (RediSearch) so the vector-index integration tests actually run.
+    # Redis 8 includes Search and supports INT8/UINT8 vector fields.
     services:
       redis:
-        image: redis/redis-stack-server:7.4.0-v6
+        image: redis:8.2.1
         ports:
           - 6379:6379
         options: >-
