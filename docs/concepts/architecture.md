@@ -3,7 +3,7 @@
 ## Pipeline
 
 1. A source returns a list of `Datapoint` objects. Each has a `doc_id` and either text in `body` or a precomputed `vector`.
-2. `HFTextEmbedder` turns text into normalized float32 vectors. `PrecomputedEmbedder` passes through supplied vectors.
+2. `embed_and_cluster_datapoints` uses supplied `Datapoint.vector` arrays or calls a RedisVL vectorizer on text bodies. The `embedding_model` convenience argument creates normalized FLOAT32 text embeddings.
 3. K-means assigns each vector a cluster label and computes cluster centroids.
 4. `index_clustered_datapoints` writes the document ID, body, cluster tag, and vector to a RedisVL search index.
 5. A boundary method uses those arrays or the index to identify documents of interest.
@@ -23,8 +23,11 @@ Prepare integer embeddings and query centroids using the same quantization.
 Stored vectors must fit the target datatype. Out-of-range integer values and
 floating-point conversions that produce infinity are rejected before replacing
 an index.
-To retain FLOAT64 precision, pass FLOAT64 arrays directly to indexing and the
-query methods. The embedding and clustering pipeline still uses FLOAT32 arrays.
+The pipeline preserves supplied arrays' numeric values and datatype. K-means
+uses floating-point arithmetic and returns its native centroid precision,
+including FLOAT64 for FLOAT64 input. Parsed record vectors remain FLOAT32.
+To retain FLOAT64 precision throughout, construct `Datapoint.vector` from
+FLOAT64 arrays and use a FLOAT64 Redis schema for indexing and queries.
 
 The Redis server and index algorithm must support the selected datatype.
 FLOAT16 and BFLOAT16 require Redis Query Engine 2.10 or later. INT8 and UINT8

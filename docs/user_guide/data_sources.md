@@ -32,10 +32,55 @@ datapoints = CsvSource(
 
 ## Precomputed vectors
 
-Use `PrecomputedEmbedder` as the `embedder` argument to `embed_and_cluster_datapoints` when every datapoint has a vector of the same length. The vectors may come from another embedding model or a non-text domain.
+When every datapoint already has a `vector`, call `embed_and_cluster_datapoints`
+without an embedding option. The pipeline uses those arrays directly and
+preserves their numeric values and datatype. Every vector must have the same
+width and contain finite numbers. Partially supplied vectors are rejected.
+The vectors may come from another embedding model or a non-text domain.
 
 See the [Euclidean precomputed-vector example](../examples/precomputed_euclidean.md)
 for a complete clustering, schema, and indexing workflow.
+
+## RedisVL vectorizers
+
+Pass a RedisVL vectorizer directly when you want to choose and configure the
+embedding provider yourself:
+
+```python
+from redisvl.utils.vectorize import HFTextVectorizer
+from topic_boundaries import JsonlSource, embed_and_cluster_datapoints
+
+datapoints = JsonlSource("datasets/sample.jsonl").load()
+vectorizer = HFTextVectorizer(model="sentence-transformers/all-MiniLM-L6-v2")
+vectors, labels, centroids = embed_and_cluster_datapoints(
+    datapoints, n_clusters=5, vectorizer=vectorizer,
+)
+```
+
+The pipeline calls `vectorizer.embed_many()` on the text bodies, passing
+`embed_batch_size` as `batch_size`. The vectorizer controls its own normalization.
+To use the default normalized text path, pass `embedding_model` instead.
+Supplied datapoint vectors, `vectorizer`, and `embedding_model` are mutually
+exclusive so existing embeddings are never silently overwritten or mixed with
+a different vector space. See
+[RedisVL's vectorizer guide](https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/vectorizers/)
+for supported providers and custom vectorizers.
+
+## Upgrading to 0.3.0
+
+Version 0.3.0 requires RedisVL 0.13 or later and removes `PrecomputedEmbedder`,
+`HFTextEmbedder`, the `Embedder` protocol, and the `embedder` keyword:
+
+- Replace `embedder=PrecomputedEmbedder()` with no embedding option. Put each
+  supplied vector on its `Datapoint.vector` as before.
+- Replace `embedder=HFTextEmbedder(model=...)` with `embedding_model=...` to
+  keep normalized FLOAT32 text embeddings. Set batching with `embed_batch_size`.
+- Replace custom `Embedder` implementations with a RedisVL `BaseVectorizer`
+  or `CustomVectorizer` and pass it as `vectorizer=...`.
+
+The pipeline no longer rounds supplied FLOAT64 arrays and their K-means
+centroids to FLOAT32. Record loaders still parse vectors as FLOAT32, so construct
+`Datapoint` objects with FLOAT64 arrays when that precision matters.
 
 ## Text and PDF chunks
 

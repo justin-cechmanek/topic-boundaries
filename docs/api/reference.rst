@@ -49,14 +49,8 @@ Each ``load()`` method returns ``list[Datapoint]``. PDF support requires the
 Embedding, clustering, and indexing
 -----------------------------------
 
-.. autoclass:: topic_boundaries.Embedder
-   :members: embed, dims
-
-.. autoclass:: topic_boundaries.HFTextEmbedder
-   :members: embed, dims
-
-.. autoclass:: topic_boundaries.PrecomputedEmbedder
-   :members: embed, dims
+Supply vectors on each ``Datapoint`` or pass a RedisVL ``BaseVectorizer``
+instance to ``embed_and_cluster_datapoints``. No embedding adapter is required.
 
 .. autofunction:: topic_boundaries.embed_and_cluster_datapoints
 
