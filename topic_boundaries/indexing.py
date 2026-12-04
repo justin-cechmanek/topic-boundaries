@@ -4,6 +4,7 @@ from typing import Any
 
 import numpy as np
 from redisvl.index import SearchIndex
+from redisvl.redis.utils import array_to_buffer, buffer_to_array
 
 from topic_boundaries.documents import Datapoint
 
@@ -25,16 +26,25 @@ def records_for_redis(
     bodies: list[str],
     embeddings: np.ndarray,
     cluster_labels: np.ndarray,
+    *,
+    dtype: str = "float32",
 ) -> list[dict[str, Any]]:
+    if dtype.lower() in ("int8", "uint8"):
+        limits = np.iinfo(dtype.lower())
+        if ((embeddings < limits.min) | (embeddings > limits.max)).any():
+            raise ValueError(f"Vector values are outside the range of {dtype}.")
     out: list[dict[str, Any]] = []
     for i in range(len(doc_ids)):
+        with np.errstate(over="ignore", invalid="ignore"):
+            vector = array_to_buffer(embeddings[i].tolist(), dtype=dtype)
+        if not np.isfinite(buffer_to_array(vector, dtype=dtype)).all():
+            raise ValueError(f"Expected finite vectors after conversion to {dtype}.")
         out.append(
             {
                 "doc_id": doc_ids[i],
                 "body": bodies[i],
                 "cluster_id": str(int(cluster_labels[i])),
-                # redis-py rejects list values in HSET; float32 blob for RediSearch vector
-                "embedding": embeddings[i].astype(np.float32).tobytes(),
+                "embedding": vector,
             }
         )
     return out
@@ -79,7 +89,8 @@ def index_clustered_datapoints(
     """Load aligned datapoints, vectors, and labels into a RedisVL index.
 
     Returns a connected ``SearchIndex``. ``schema_path`` selects a custom
-    schema; its ``embedding`` field dimensions are set from ``vectors``.
+    schema; its ``embedding`` field dimensions are set from ``vectors`` and
+    its datatype controls record and query encoding.
     ``overwrite_index=True`` replaces the index and its stored documents.
     Otherwise an existing index must match the requested vector dimensions,
     datatype, distance metric, key prefix, and storage type. Mismatches raise
@@ -104,6 +115,7 @@ def index_clustered_datapoints(
     if not (
         np.issubdtype(vectors.dtype, np.floating)
         or np.issubdtype(vectors.dtype, np.integer)
+        or vectors.dtype.name == "bfloat16"
     ) or not np.isfinite(vectors).all():
         raise ValueError("Expected finite numeric vectors before indexing.")
     if not np.issubdtype(labels.dtype, np.integer) or (labels < 0).any():
@@ -116,6 +128,7 @@ def index_clustered_datapoints(
         [d.body for d in datapoints],
         vectors,
         labels,
+        dtype=index.schema.fields["embedding"].attrs.datatype.value,
     )
     create_and_load(index, records, overwrite=overwrite_index, drop_keys=overwrite_index)
     return index

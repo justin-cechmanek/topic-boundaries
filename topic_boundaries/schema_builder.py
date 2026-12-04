@@ -7,7 +7,7 @@ from redisvl.schema import IndexSchema
 
 
 def load_schema_for_dims(schema_path: Path, vector_dims: int) -> IndexSchema:
-    """Load schema.yml and override vector dimensions to match the embedder."""
+    """Load a schema and override vector dimensions to match the embedder."""
     with schema_path.open(encoding="utf-8") as f:
         raw = yaml.safe_load(f)
     for field in raw["fields"]:
