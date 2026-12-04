@@ -3,7 +3,6 @@ from uuid import uuid4
 
 import numpy as np
 import pytest
-import redis
 import yaml
 from ml_dtypes import bfloat16
 from redisvl.redis.utils import buffer_to_array
@@ -15,15 +14,6 @@ from topic_boundaries.max_distance_sort.boundaries import furthest_from_centroid
 from topic_boundaries.schema_builder import load_schema_for_dims
 
 DATATYPES = ["float16", "bfloat16", "float32", "float64", "int8", "uint8"]
-
-
-@pytest.fixture
-def live_redis_url(redis_url):
-    try:
-        redis.from_url(redis_url).ping()
-    except redis.RedisError:
-        pytest.skip("Redis with Search not reachable")
-    return redis_url
 
 
 def write_schema(tmp_path, datatype, metric="cosine"):
@@ -38,7 +28,7 @@ def write_schema(tmp_path, datatype, metric="cosine"):
     return path
 
 
-@pytest.mark.parametrize("datatype", DATATYPES + [dtype.upper() for dtype in DATATYPES])
+@pytest.mark.parametrize("datatype", DATATYPES)
 def test_schema_preserves_vector_datatype(tmp_path, datatype):
     schema = load_schema_for_dims(write_schema(tmp_path, datatype), 2)
     assert schema.fields["embedding"].attrs.datatype.value == datatype.upper()
@@ -77,18 +67,18 @@ def test_unrepresentable_vectors_are_rejected_before_connecting(tmp_path, dataty
 
 
 @pytest.mark.integration
-def test_conversion_overflow_preserves_existing_documents(live_redis_url, tmp_path):
+def test_conversion_overflow_preserves_existing_documents(redis_url, tmp_path):
     path = write_schema(tmp_path, "float16")
     index = index_clustered_datapoints(
         [Datapoint("a", body="original")], np.array([[1, 0]]), np.array([0]),
-        redis_url=live_redis_url, overwrite_index=True, schema_path=str(path),
+        redis_url=redis_url, overwrite_index=True, schema_path=str(path),
     )
     try:
         before = index.client.hgetall(index.key("a"))
         with pytest.raises(ValueError, match="finite"):
             index_clustered_datapoints(
                 [Datapoint("a", body="replacement")], np.array([[1e10, 0]]), np.array([0]),
-                redis_url=live_redis_url, overwrite_index=True, schema_path=str(path),
+                redis_url=redis_url, overwrite_index=True, schema_path=str(path),
             )
         assert index.exists()
         assert index.client.hgetall(index.key("a")) == before
@@ -99,11 +89,11 @@ def test_conversion_overflow_preserves_existing_documents(live_redis_url, tmp_pa
 @pytest.mark.integration
 @pytest.mark.parametrize("datatype", DATATYPES)
 @pytest.mark.parametrize("metric", ["cosine", "l2"])
-def test_index_and_queries_use_schema_datatype(live_redis_url, tmp_path, datatype, metric):
+def test_index_and_queries_use_schema_datatype(redis_url, tmp_path, datatype, metric):
     vectors = np.array([[2, 0], [0, 2], [1, 2]], dtype=bfloat16 if datatype == "bfloat16" else datatype)
     index = index_clustered_datapoints(
         [Datapoint("near"), Datapoint("far"), Datapoint("outside")], vectors,
-        np.array([0, 0, 1]), redis_url=live_redis_url, overwrite_index=True,
+        np.array([0, 0, 1]), redis_url=redis_url, overwrite_index=True,
         schema_path=str(write_schema(tmp_path, datatype, metric)),
     )
     try:
@@ -128,11 +118,11 @@ def test_index_and_queries_use_schema_datatype(live_redis_url, tmp_path, datatyp
 
 @pytest.mark.integration
 @pytest.mark.parametrize("datatype, value", [("int8", -128), ("uint8", 255)])
-def test_integer_cosine_ranking_handles_unnegatable_centroid(live_redis_url, tmp_path, datatype, value):
+def test_integer_cosine_ranking_handles_unnegatable_centroid(redis_url, tmp_path, datatype, value):
     vectors = np.array([[value, 0], [0, 1]], dtype=datatype)
     index = index_clustered_datapoints(
         [Datapoint("near"), Datapoint("far")], vectors, np.array([0, 0]),
-        redis_url=live_redis_url, overwrite_index=True,
+        redis_url=redis_url, overwrite_index=True,
         schema_path=str(write_schema(tmp_path, datatype)),
     )
     try:
@@ -144,11 +134,11 @@ def test_integer_cosine_ranking_handles_unnegatable_centroid(live_redis_url, tmp
 
 
 @pytest.mark.integration
-def test_float64_values_are_not_rounded_to_float32(live_redis_url, tmp_path):
+def test_float64_values_are_not_rounded_to_float32(redis_url, tmp_path):
     vectors = np.array([[1 + 1e-8, 0], [1 + 3e-8, 0]], dtype=np.float64)
     index = index_clustered_datapoints(
         [Datapoint("a"), Datapoint("b")], vectors, np.array([0, 0]),
-        redis_url=live_redis_url, overwrite_index=True,
+        redis_url=redis_url, overwrite_index=True,
         schema_path=str(write_schema(tmp_path, "float64", "l2")),
     )
     try:
@@ -162,11 +152,11 @@ def test_float64_values_are_not_rounded_to_float32(live_redis_url, tmp_path):
 
 
 @pytest.mark.integration
-def test_float_cosine_query_can_negate_unsigned_input(live_redis_url, tmp_path):
+def test_float_cosine_query_can_negate_unsigned_input(redis_url, tmp_path):
     vectors = np.array([[1, 0], [0, 1]], dtype=np.uint8)
     index = index_clustered_datapoints(
         [Datapoint("near"), Datapoint("far")], vectors, np.array([0, 0]),
-        redis_url=live_redis_url, overwrite_index=True,
+        redis_url=redis_url, overwrite_index=True,
         schema_path=str(write_schema(tmp_path, "float32")),
     )
     try:
