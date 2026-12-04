@@ -6,7 +6,6 @@ import pytest
 
 from topic_boundaries import (
     Datapoint,
-    PrecomputedEmbedder,
     embed_and_cluster_datapoints,
     index_clustered_datapoints,
     max_distance_rankings,
@@ -38,7 +37,6 @@ def test_index_with_precomputed_vectors(_needs_redis, redis_url):
     vectors, labels, centroids = embed_and_cluster_datapoints(
         dps,
         n_clusters=2,
-        embedder=PrecomputedEmbedder(),  # <-- no embedding model
     )
     index = index_clustered_datapoints(
         dps,
@@ -60,4 +58,4 @@ def test_index_with_precomputed_vectors(_needs_redis, redis_url):
 def test_empty_cluster_is_rejected():
     dps = [_dp("a", [1.0, 0.0]), _dp("b", [1.0, 0.0])]
     with pytest.raises(RuntimeError, match="clusters are empty"):
-        embed_and_cluster_datapoints(dps, n_clusters=2, embedder=PrecomputedEmbedder())
+        embed_and_cluster_datapoints(dps, n_clusters=2)

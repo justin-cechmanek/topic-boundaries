@@ -59,8 +59,9 @@ name in a custom schema when keeping existing data matters.
 `Settings.from_config()` reads `config.yml` in a source checkout, with
 `REDIS_URL` and `EMBEDDING_MODEL` environment variables taking precedence. The
 example passes its K-means and schema settings explicitly. To use vectors you
-already have, pass `embedder=PrecomputedEmbedder()` instead of
-`embedding_model=...`; see [Data Sources](docs/user_guide/data_sources.md).
+already have, set each `Datapoint.vector` and omit `embedding_model`. To use
+another RedisVL vectorizer, pass it as `vectorizer=...` instead. See
+[Data Sources](docs/user_guide/data_sources.md) for examples and migration notes.
 
 ## Choose a method
 
@@ -86,8 +87,9 @@ PDF ingestion needs `pip install -e ".[corpus]"`; visualization needs
 for loader options and the precomputed-vector path.
 
 K-means and the Voronoi method use Euclidean geometry. The default Redis schema
-uses cosine distance, and `HFTextEmbedder` normalizes its text vectors.
-`PrecomputedEmbedder` preserves supplied vectors. A custom Redis schema can
+uses cosine distance. The `embedding_model` convenience argument produces
+normalized text vectors. Supplied vectors retain their values, while an explicit
+RedisVL vectorizer controls its own normalization. A custom Redis schema can
 use Euclidean distance. Choose a metric that fits the vectors and read the
 [metric notes](docs/concepts/architecture.md#index-schema) before comparing
 scores across methods.

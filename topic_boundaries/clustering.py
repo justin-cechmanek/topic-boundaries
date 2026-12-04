@@ -22,4 +22,4 @@ def cluster_embeddings(
         random_state=random_state,
     )
     labels = km.fit_predict(vectors)
-    return labels.astype(np.int64), km.cluster_centers_.astype(np.float32)
+    return labels.astype(np.int64), km.cluster_centers_

@@ -21,7 +21,9 @@ pip install -e ".[corpus]"  # PDF loading with pypdf
 pip install -e ".[viz]"     # Plotly, Matplotlib, and UMAP visualization
 ```
 
-The base install includes the default sentence-transformers embedder. Its model weights may download on first use. Use `PrecomputedEmbedder` if you already have vectors.
+The base install includes sentence-transformers for the `embedding_model`
+convenience argument. Its model weights may download on first use. If you
+already have vectors, set each `Datapoint.vector` and omit the embedding options.
 
 ## View this documentation
 
