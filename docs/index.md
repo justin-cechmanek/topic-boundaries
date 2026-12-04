@@ -3,6 +3,49 @@ Find documents near the edges of clusters in a text corpus or another vector spa
 
 Topic Boundaries loads data, creates embeddings or accepts vectors you already have, clusters them with K-means, and offers several ways to rank boundary documents.
 
+## Why explore topic boundaries?
+
+The project starts from an idea: a topic's most representative documents may
+describe familiar ground, while documents farther from its center may suggest
+questions, connections, or directions worth exploring. Finding those documents
+gives a reader a practical place to begin investigating the edges of a field.
+
+This is the motivation for studying boundaries, and a hypothesis to investigate.
+The library locates edges in an embedding space built from the corpus you
+provide. Whether a selected document points to an open research question or a
+useful connection still requires reading it in context.
+
+## When to use it
+
+- **Explore a research corpus.** Group papers into topics, inspect representative
+  papers near each centroid, and assemble a short list of peripheral papers for
+  further reading. This can help frame questions to investigate beyond a
+  topic's common themes.
+- **Look for connections between topics.** Find documents in other clusters
+  near a topic's centroid, then examine what the topics share and where their
+  content differs.
+- **Compare different kinds of edges.** Inspect documents far from a centroid,
+  on a convex hull, or near a K-means decision boundary. Each method asks a
+  different question, so comparing their selections can guide a closer look
+  at the corpus.
+
+You can use the same workflow with embeddings you already have, including
+non-text features. The boundary calculations operate on vectors, while the
+document IDs let you return to the source material for interpretation.
+
+## What a boundary result means
+
+A selected document is a candidate for inspection. Distance from a cluster
+center can reflect an unusual combination of ideas, a narrow subtopic, an
+outlier, or a problem with the data. The corpus, embedding model, distance
+metric, and clustering choices all affect the result.
+
+Geometric position alone does not establish novelty, usefulness, or the
+frontier of human knowledge. Use the selections alongside representative
+documents and your own domain knowledge. The
+[Boundary Methods guide](concepts/boundary_methods.md) explains what each score
+measures and how to interpret it.
+
 ## Quick Start
 
 From the repository root, install the package and start the local Redis Stack:
