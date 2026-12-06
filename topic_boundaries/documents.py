@@ -18,8 +18,7 @@ class Datapoint:
     doc_id: str
     body: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
-    # Optional precomputed embedding. When set, PrecomputedEmbedder uses it and
-    # no text embedding happens; `body` may be empty for vector-only data.
+    # The pipeline uses supplied vectors directly; `body` may be empty.
     # compare=False: ndarray __eq__ is elementwise and would make Datapoint
     # equality raise; doc_id identity is what matters anyway.
     vector: np.ndarray | None = field(default=None, compare=False)

@@ -10,7 +10,8 @@ shows how to use the main functions together.
    `doc_id` before indexing, plus text in `body` or a precomputed `vector`.
 2. `embed_and_cluster_datapoints` returns `(vectors, labels, centroids)` with
    shapes `(n, d)`, `(n,)`, and `(n_clusters, d)`. Supply `embedding_model` for
-   text or `embedder=PrecomputedEmbedder()` for existing vectors.
+   text, a RedisVL `vectorizer` instance, or set every `Datapoint.vector` for
+   existing vectors. These three inputs are mutually exclusive.
 3. `index_clustered_datapoints` loads aligned datapoints, vectors, and labels
    into Redis and returns a connected `SearchIndex`. It requires an `embedding`
    vector field and `cluster_id` tag in the schema. `overwrite_index=True`
@@ -39,8 +40,11 @@ to two first-PC extremes for degenerate clusters; Voronoi needs at least two
 clusters. See [Boundary Methods](../concepts/boundary_methods.md) for tradeoffs.
 
 Indexing rejects duplicate or blank IDs, malformed vectors, and invalid
-labels with `ValueError` before Redis is contacted. `PrecomputedEmbedder`
-requires every datapoint to have a vector of the same width.
+labels with `ValueError` before Redis is contacted. The clustering pipeline
+requires finite numeric vectors of the same width for every datapoint and
+rejects partially supplied vectors. See the
+[migration notes](../user_guide/data_sources.md) for the
+replacement of the adapter classes in version 0.3.0.
 
 ```{toctree}
 :maxdepth: 1

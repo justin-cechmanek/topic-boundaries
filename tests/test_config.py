@@ -81,7 +81,7 @@ def _default(func, param):
 
 def test_scattered_defaults_reference_the_central_constants():
     """The chunk/batch defaults must live in one place, not be re-typed per site."""
-    from topic_boundaries import embedding, pdf_corpus, pipeline, sources
+    from topic_boundaries import pdf_corpus, pipeline, sources
 
     for func, param, expected in [
         (pdf_corpus.chunk_text, "max_chars", cfg.DEFAULT_CHUNK_MAX_CHARS),
@@ -92,7 +92,6 @@ def test_scattered_defaults_reference_the_central_constants():
         (sources.PdfSource.__init__, "overlap", cfg.DEFAULT_CHUNK_OVERLAP),
         (sources.TextDirSource.__init__, "max_chars", cfg.DEFAULT_CHUNK_MAX_CHARS),
         (sources.TextDirSource.__init__, "overlap", cfg.DEFAULT_CHUNK_OVERLAP),
-        (embedding.HFTextEmbedder.__init__, "batch_size", cfg.DEFAULT_EMBED_BATCH_SIZE),
         (pipeline.embed_and_cluster_datapoints, "embed_batch_size", cfg.DEFAULT_EMBED_BATCH_SIZE),
     ]:
         assert _default(func, param) == expected, f"{func.__qualname__}({param})"

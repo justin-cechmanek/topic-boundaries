@@ -1,7 +1,7 @@
 # Precomputed vectors with Euclidean distance
 
-Vectors can represent text, images, or any other numeric features. The
-`PrecomputedEmbedder` passes them through unchanged; K-means uses Euclidean
+Vectors can represent text, images, or any other numeric features. Set each
+`Datapoint.vector` to use them directly. K-means uses Euclidean
 geometry. This example also gives Redis an L2 schema, so the returned
 max-distance scores are Euclidean distances. It creates a uniquely named
 temporary index and deletes it when finished.
@@ -16,7 +16,6 @@ import yaml
 
 from topic_boundaries import (
     Datapoint,
-    PrecomputedEmbedder,
     Settings,
     embed_and_cluster_datapoints,
     index_clustered_datapoints,
@@ -29,7 +28,7 @@ datapoints = [
     for i, point in enumerate(points)
 ]
 vectors, labels, centroids = embed_and_cluster_datapoints(
-    datapoints, n_clusters=2, embedder=PrecomputedEmbedder()
+    datapoints, n_clusters=2
 )
 
 settings = Settings.from_config()
@@ -60,5 +59,5 @@ with TemporaryDirectory() as directory:
 
 Use a schema with a nonzero-vector-compatible metric such as L2 when your
 features include zero vectors. For cosine distance, vectors should have
-meaningful nonzero directions; text embeddings from `HFTextEmbedder` are
-normalized automatically.
+meaningful nonzero directions. The `embedding_model` convenience argument
+normalizes its text embeddings automatically.

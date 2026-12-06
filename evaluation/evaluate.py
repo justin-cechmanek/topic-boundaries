@@ -14,7 +14,6 @@ import yaml
 
 from topic_boundaries import (
     Datapoint,
-    PrecomputedEmbedder,
     Settings,
     boundary_doc_indices_per_cluster,
     cross_boundary_hits_for_all_clusters,
@@ -61,7 +60,7 @@ def geometric_check(output: Path) -> None:
         for name, xy in points.items()
     ]
     vectors, labels, centroids = embed_and_cluster_datapoints(
-        datapoints, n_clusters=2, embedder=PrecomputedEmbedder()
+        datapoints, n_clusters=2
     )
     settings = Settings.from_config()
     index = create_evaluation_index(datapoints, vectors, labels, metric="l2", settings=settings)

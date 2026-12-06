@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from topic_boundaries.config import Settings
 from topic_boundaries.documents import Datapoint, datapoint_from_record, load_jsonl
-from topic_boundaries.embedding import Embedder, HFTextEmbedder, PrecomputedEmbedder
 from topic_boundaries.indexing import index_clustered_datapoints
 from topic_boundaries.pipeline import embed_and_cluster_datapoints
 from topic_boundaries.sources import (
@@ -47,9 +46,6 @@ __all__ = [
     "Datapoint",
     "datapoint_from_record",
     "load_jsonl",
-    "Embedder",
-    "HFTextEmbedder",
-    "PrecomputedEmbedder",
     "embed_and_cluster_datapoints",
     "index_clustered_datapoints",
     "JsonlSource",
