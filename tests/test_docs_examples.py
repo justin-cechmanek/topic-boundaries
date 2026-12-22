@@ -11,13 +11,14 @@ import pytest
     "name",
     ["text_corpus", "precomputed_euclidean", "compare_methods", "visualize"],
 )
-def test_documented_example_runs(name, redis_url):
+def test_documented_example_runs(name, redis_url, monkeypatch):
     redis = pytest.importorskip("redis")
     try:
         redis.from_url(redis_url).ping()
     except redis.RedisError:
         pytest.skip("Redis Stack not reachable")
 
+    monkeypatch.setenv("REDIS_URL", redis_url)
     page = Path(__file__).resolve().parents[1] / "docs" / "examples" / f"{name}.md"
     block = re.search(r"```python\n(.*?)\n```", page.read_text(encoding="utf-8"), re.S)
     assert block is not None, f"missing runnable Python block in {page}"

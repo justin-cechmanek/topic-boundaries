@@ -1,9 +1,6 @@
-from pathlib import Path
-from uuid import uuid4
-
 import numpy as np
 import pytest
-import yaml
+from conftest import write_schema
 from ml_dtypes import bfloat16
 from redisvl.redis.utils import buffer_to_array
 
@@ -14,18 +11,6 @@ from topic_boundaries.max_distance_sort.boundaries import furthest_from_centroid
 from topic_boundaries.schema_builder import load_schema_for_dims
 
 DATATYPES = ["float16", "bfloat16", "float32", "float64", "int8", "uint8"]
-
-
-def write_schema(tmp_path, datatype, metric="cosine"):
-    bundled = Path(__file__).resolve().parents[1] / "topic_boundaries" / "schema.yml"
-    raw = yaml.safe_load(bundled.read_text())
-    name = f"test_vectors_{uuid4().hex}"
-    raw["index"].update(name=name, prefix=f"{name}:")
-    field = next(field for field in raw["fields"] if field["name"] == "embedding")
-    field["attrs"].update(datatype=datatype, distance_metric=metric)
-    path = tmp_path / "schema.yml"
-    path.write_text(yaml.safe_dump(raw))
-    return path
 
 
 @pytest.mark.parametrize("datatype", DATATYPES)
