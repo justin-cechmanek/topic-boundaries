@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "topic-boundaries"
-version = "0.3.0"
+version = "0.3.1"
 description = "Identify topic boundary documents via clustering and Redis vector search"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-cov>=5.0"]
-corpus = ["pypdf>=4.0"]
+corpus = ["pypdf>=6.21.4"]
 viz = ["plotly>=5.18", "umap-learn>=0.5", "matplotlib>=3.7"]
 docs = ["sphinx", "myst-parser", "pydata-sphinx-theme", "sphinx-design"]
 
