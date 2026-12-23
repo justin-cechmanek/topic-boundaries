@@ -34,7 +34,7 @@ jobs:
     # Redis 8 includes Search and supports INT8/UINT8 vector fields.
     services:
       redis:
-        image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
+        image: redis:8.12.2
         ports:
           - 6379:6379
         options: >-
