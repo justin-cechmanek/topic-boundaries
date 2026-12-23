@@ -26,7 +26,7 @@ def _dp(doc_id, vec):
 
 
 @pytest.mark.integration
-def test_index_with_precomputed_vectors(_needs_redis, redis_url):
+def test_index_with_precomputed_vectors(_needs_redis, redis_url, schema_path):
     # Two clearly separated clusters in 4-D; no text anywhere.
     dps = [
         _dp("a0", [1.0, 0.0, 0.0, 0.0]),
@@ -43,16 +43,20 @@ def test_index_with_precomputed_vectors(_needs_redis, redis_url):
         vectors,
         labels,
         redis_url=redis_url,
+        schema_path=schema_path,
         overwrite_index=True,
     )
-    # Passthrough: stored vectors equal the inputs (embedding was skipped).
-    assert vectors.shape == (4, 4)
-    np.testing.assert_array_equal(vectors[0], dps[0].vector)
-    assert set(labels.tolist()) == {0, 1}
+    try:
+        # Passthrough: stored vectors equal the inputs (embedding was skipped).
+        assert vectors.shape == (4, 4)
+        np.testing.assert_array_equal(vectors[0], dps[0].vector)
+        assert set(labels.tolist()) == {0, 1}
 
-    hits = max_distance_rankings(index, centroids, 2)
-    assert len(hits) == 4
-    assert {h.cluster_id for h in hits} == {0, 1}
+        hits = max_distance_rankings(index, centroids, 2)
+        assert len(hits) == 4
+        assert {h.cluster_id for h in hits} == {0, 1}
+    finally:
+        index.delete(drop=True)
 
 
 def test_empty_cluster_is_rejected():

@@ -131,10 +131,12 @@ python -m pytest -q
 sphinx-build -b html -W --keep-going docs docs/_build/html
 ```
 
-Use a dedicated local Redis instance. Test fixtures can load `.env` and use
-`REDIS_URL`, so check the target before running integration tests. CI supplies
-Redis Stack and optional dependencies on Python 3.10, 3.11, and 3.12. Local tests
-may skip when services, models, or extras are unavailable. Report those skips.
+Use a dedicated local Redis instance. Tests ignore `.env` and application
+`REDIS_URL` settings. Set `TEST_REDIS_URL` to choose a different local port.
+Remote test hosts are rejected, and each test index uses its own name and key
+prefix. CI supplies Redis and optional dependencies on Python 3.10, 3.11, and
+3.12. Local tests may skip when services, models, or extras are unavailable.
+Report those skips.
 
 For prose-only work, check the text and build affected documentation with warnings
 as errors. Do not add tests that merely mirror a trivial edit. Package code needs

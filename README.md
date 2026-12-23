@@ -107,8 +107,10 @@ pytest -q
 sphinx-build -b html -W --keep-going docs docs/_build/html
 ```
 
-Redis integration tests skip when Redis is unavailable; CI supplies a Redis
-Stack service. The documentation is also hosted at
+Redis integration tests use a local instance and skip when it is unavailable.
+Set `TEST_REDIS_URL` for a different local port. Tests ignore `.env` and the
+application's `REDIS_URL`, and use unique index names and key prefixes. CI supplies
+a disposable Redis service. The documentation is also hosted at
 https://justin-cechmanek.github.io/topic-boundaries-docs/. Only generated docs
 are published there; the package repository remains private. Start with
 [Getting Started](docs/user_guide/getting_started.md) or the

@@ -3,7 +3,6 @@
 Uses the cached MiniLM model and a live Redis Stack; skips if either is absent.
 """
 
-import os
 from pathlib import Path
 
 import numpy as np
@@ -18,11 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def redis_url() -> str:
-    return os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-
-
-@pytest.fixture
 def _needs_redis(redis_url):
     redis = pytest.importorskip("redis")
     try:
@@ -32,7 +26,7 @@ def _needs_redis(redis_url):
 
 
 @pytest.mark.integration
-def test_embed_cluster_and_index_end_to_end(_needs_redis, redis_url):
+def test_embed_cluster_and_index_end_to_end(_needs_redis, redis_url, schema_path):
     dps = load_jsonl(ROOT / "datasets" / "sample.jsonl")
     n_clusters = 2
     vectors, labels, centroids = embed_and_cluster_datapoints(
@@ -45,11 +39,15 @@ def test_embed_cluster_and_index_end_to_end(_needs_redis, redis_url):
         vectors,
         labels,
         redis_url=redis_url,
+        schema_path=schema_path,
         overwrite_index=True,
     )
-    assert vectors.shape == (len(dps), 384)
-    assert labels.shape == (len(dps),)
-    assert centroids.shape == (n_clusters, 384)
-    assert set(labels.tolist()) == set(range(n_clusters))
-    assert np.isclose(np.linalg.norm(vectors[0]), 1.0, atol=1e-3)
-    assert index is not None
+    try:
+        assert vectors.shape == (len(dps), 384)
+        assert labels.shape == (len(dps),)
+        assert centroids.shape == (n_clusters, 384)
+        assert set(labels.tolist()) == set(range(n_clusters))
+        assert np.isclose(np.linalg.norm(vectors[0]), 1.0, atol=1e-3)
+        assert index is not None
+    finally:
+        index.delete(drop=True)
