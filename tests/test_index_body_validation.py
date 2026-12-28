@@ -16,8 +16,8 @@ def test_invalid_body_is_rejected_before_connecting(body):
 
 
 @pytest.mark.integration
-def test_invalid_replacement_body_preserves_existing_documents(redis_url, tmp_path):
-    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2)
+def test_invalid_replacement_body_preserves_existing_documents(redis_url, tmp_path, schema_path):
+    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2, schema_path=schema_path)
     try:
         before = index.client.hgetall(index.key("a"))
         schema_path = tmp_path / "existing.yml"

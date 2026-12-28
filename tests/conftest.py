@@ -8,35 +8,19 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 import pytest
+import yaml
 
 from topic_boundaries.indexing import create_and_load, open_index, records_for_redis
 
 DIM = 8  # small dim for hand-built vectors; open_index overrides schema.yml dims
 
 
-def redis_url_from_parts(env) -> str | None:
-    """Build a REDIS_URL from Redis Cloud's discrete host/port/user/password
-    fields (as shown in its UI and stored in .env). Returns None with no host.
-    """
-    host = env.get("REDIS_HOST")
-    if not host:
-        return None
-    user = env.get("REDIS_USERNAME", "default")
-    pw = env.get("REDIS_PASSWORD", "")
-    auth = f"{user}:{pw}@" if pw else ""
-    port = env.get("REDIS_PORT", "6379")
-    # ponytail: non-TLS redis://; switch to rediss:// if the cloud DB has TLS on.
-    return f"redis://{auth}{host}:{port}"
-
-
 def _load_env() -> None:
-    """Load .env into the environment and synthesize REDIS_URL from the discrete
-    Redis fields, so integration tests hit the cloud DB. Real env vars win; an
-    already-set REDIS_URL is left untouched.
-    """
+    """Load trusted local .env values without overriding exported variables."""
     env_file = Path(__file__).resolve().parents[1] / ".env"
     if env_file.is_file():
         for line in env_file.read_text().splitlines():
@@ -45,10 +29,6 @@ def _load_env() -> None:
                 continue
             key, _, val = line.partition("=")
             os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
-    if "REDIS_URL" not in os.environ:
-        url = redis_url_from_parts(os.environ)
-        if url:
-            os.environ["REDIS_URL"] = url
 
 
 _load_env()
@@ -64,10 +44,27 @@ def vec(*components: float) -> np.ndarray:
 
 @pytest.fixture
 def redis_url() -> str:
-    return os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    return os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/0")
 
 
-def make_index(redis_url, doc_ids, bodies, vectors, cluster_labels, dim: int = DIM, schema_path=None):
+def write_schema(tmp_path, datatype="float32", metric="cosine"):
+    bundled = Path(__file__).resolve().parents[1] / "topic_boundaries" / "schema.yml"
+    raw = yaml.safe_load(bundled.read_text())
+    name = f"test_vectors_{uuid4().hex}"
+    raw["index"].update(name=name, prefix=f"{name}:")
+    field = next(field for field in raw["fields"] if field["name"] == "embedding")
+    field["attrs"].update(datatype=datatype, distance_metric=metric)
+    path = tmp_path / f"{name}.yml"
+    path.write_text(yaml.safe_dump(raw))
+    return path
+
+
+@pytest.fixture
+def schema_path(tmp_path):
+    return str(write_schema(tmp_path))
+
+
+def make_index(redis_url, doc_ids, bodies, vectors, cluster_labels, *, schema_path, dim: int = DIM):
     """Load the caller's schema on a disposable Redis instance."""
     redis = pytest.importorskip("redis")
     try:
@@ -100,13 +97,13 @@ CORPUS = {
 
 
 @pytest.fixture
-def loaded_corpus(redis_url):
+def loaded_corpus(redis_url, schema_path):
     """A real index loaded with CORPUS; returns (index, X_centroid)."""
     doc_ids = list(CORPUS)
     labels = [CORPUS[d][0] for d in doc_ids]
     vectors = np.stack([CORPUS[d][1] for d in doc_ids])
     bodies = [f"body of {d}" for d in doc_ids]
-    index = make_index(redis_url, doc_ids, bodies, vectors, labels)
+    index = make_index(redis_url, doc_ids, bodies, vectors, labels, schema_path=schema_path)
     try:
         yield index, list(X_CENTROID)
     finally:

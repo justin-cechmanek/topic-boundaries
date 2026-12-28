@@ -10,8 +10,8 @@ from topic_boundaries.indexing import create_and_load, records_for_redis
 
 @pytest.mark.integration
 @pytest.mark.parametrize("change", ["dims", "datatype", "distance_metric", "prefix", "storage_type"])
-def test_incompatible_index_load_preserves_existing_document(redis_url, change):
-    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2)
+def test_incompatible_index_load_preserves_existing_document(redis_url, schema_path, change):
+    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2, schema_path=schema_path)
     try:
         before = index.client.hgetall(index.key("a"))
         raw = index.schema.to_dict()
@@ -31,8 +31,8 @@ def test_incompatible_index_load_preserves_existing_document(redis_url, change):
 
 
 @pytest.mark.integration
-def test_compatible_index_load_keeps_existing_documents(redis_url):
-    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2)
+def test_compatible_index_load_keeps_existing_documents(redis_url, schema_path):
+    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2, schema_path=schema_path)
     try:
         records = records_for_redis(["b"], ["new"], np.array([[0.0, 1.0]]), np.array([1]))
         create_and_load(index, records, overwrite=False, drop_keys=False)
@@ -43,8 +43,8 @@ def test_compatible_index_load_keeps_existing_documents(redis_url):
 
 
 @pytest.mark.integration
-def test_load_creates_a_missing_index_without_overwrite(redis_url):
-    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2)
+def test_load_creates_a_missing_index_without_overwrite(redis_url, schema_path):
+    index = make_index(redis_url, ["a"], ["original"], [[1.0, 0.0]], [0], dim=2, schema_path=schema_path)
     try:
         index.delete(drop=True)
         records = records_for_redis(["b"], ["new"], np.array([[0.0, 1.0]]), np.array([1]))
