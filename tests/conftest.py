@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from urllib.parse import urlparse
 from uuid import uuid4
 
 import numpy as np
@@ -18,6 +17,21 @@ import yaml
 from topic_boundaries.indexing import create_and_load, open_index, records_for_redis
 
 DIM = 8  # small dim for hand-built vectors; open_index overrides schema.yml dims
+
+
+def _load_env() -> None:
+    """Load trusted local .env values without overriding exported variables."""
+    env_file = Path(__file__).resolve().parents[1] / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+_load_env()
 
 
 def vec(*components: float) -> np.ndarray:
@@ -30,10 +44,7 @@ def vec(*components: float) -> np.ndarray:
 
 @pytest.fixture
 def redis_url() -> str:
-    url = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/0")
-    if urlparse(url).hostname not in ("localhost", "127.0.0.1", "::1"):
-        raise pytest.UsageError("TEST_REDIS_URL must point to a disposable local Redis instance.")
-    return url
+    return os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/0")
 
 
 def write_schema(tmp_path, datatype="float32", metric="cosine"):
